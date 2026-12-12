@@ -271,7 +271,6 @@ func extension_deinitialize(userData: UnsafeMutableRawPointer?, l: GDExtensionIn
         // dereferences it as the `GDExtension` that owns the class.
         extensionInterface.setLibrary(userData)
         callback(level)
-        unregisterRemainingClasses(library: userData, level: level)
     }
     if shuttingDown {
         if level == .servers {
@@ -285,6 +284,11 @@ func extension_deinitialize(userData: UnsafeMutableRawPointer?, l: GDExtensionIn
             // Godot singletons that it deletes after the servers level dropped these.
             releaseLateReferences()
         }
+    }
+    if let userData, let key, extensionDeInitCallbacks[key] != nil {
+        // After the releases above: the callback can drop the last references to objects of this level's classes,
+        // and releasing an object whose class is already unregistered fails ("Cannot get class").
+        unregisterRemainingClasses(library: userData, level: level)
     }
     if level == .core, let key, extensionDeInitCallbacks[key] != nil {
         // Last one, remove
